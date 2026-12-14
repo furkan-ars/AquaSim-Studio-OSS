@@ -1,0 +1,4 @@
+Godot.app/
+godot/.godot/
+godot/*.uid
+__pycache__/

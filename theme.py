@@ -1,0 +1,63 @@
+"""Paired day and night colors for Qt widgets, maps and plot axes."""
+from pathlib import Path
+from string import Template
+
+COLORS = {
+    'base': ('#0b1320', '#eef3f8'),
+    'text': ('#e4ecf6', '#172f45'),
+    'surface': ('#111f30', '#ffffff'),
+    'border': ('#243346', '#d3dfe9'),
+    'muted': ('#94a9c0', '#50697e'),
+    'caption': ('#82a7c0', '#456279'),
+    'hero': ('#eff7ff', '#10293d'),
+    'value': ('#eaf6ff', '#142e46'),
+    'accent': ('#47dfc4', '#006f61'),
+    'field': ('#1c2e43', '#f5f8fc'),
+    'outline': ('#2c415a', '#c7d5e2'),
+    'hover': ('#27435a', '#e5eef6'),
+    'press': ('#336277', '#ccdeed'),
+    'disabled': ('#637589', '#748391'),
+    'navText': ('#a8bdd0', '#344e66'),
+    'navHover': ('#1b3046', '#edf4f9'),
+    'selected': ('#153e43', '#d9f5ef'),
+    'selectedText': ('#54e1c8', '#00695c'),
+    'primary': ('#36debf', '#007d70'),
+    'onPrimary': ('#07272b', '#ffffff'),
+    'primaryHover': ('#81efd7', '#006659'),
+    'dangerText': ('#ffadad', '#a02c42'),
+    'danger': ('#452636', '#fff0ef'),
+    'dangerBorder': ('#603049', '#efc5ca'),
+    'menu': ('#192b40', '#ffffff'),
+    'menuHover': ('#235058', '#d9f5ef'),
+    'rail': ('#30475b', '#d2e1eb'),
+    'filled': ('#4fdac4', '#119e8b'),
+    'knob': ('#d3f7f5', '#00685c'),
+    'scroll': ('#3a546b', '#acbfce'),
+    'log': ('#0e1c2a', '#f5f8fc'),
+    'logBorder': ('#27374a', '#cfdeea'),
+    'logText': ('#bccfe2', '#325269'),
+    'check': ('#172b3f', '#ffffff'),
+    'checkBorder': ('#577689', '#829bac'),
+    'checkedBorder': ('#21585d', '#005d51'),
+    'series': ('#41dec6', '#007c70'),
+    'reference': ('#ffbc6b', '#b55300'),
+    'mapMargin': ('#0a1b2a', '#f4f9fc'),
+    'water': ('#0d3443', '#d9eff6'),
+    'grid': ('#215364', '#b4d9e5'),
+    'mapText': ('#78adbd', '#346078'),
+    'area': ('#599399', '#589ba4'),
+    'obstacle': ('#899fad', '#627d94'),
+    'moving': ('#ed7084', '#bc2a40'),
+    'bottle': ('#ffb450', '#cc6200'),
+    'can': ('#ea73ca', '#b22485'),
+    'lidar': ('#398b88', '#69b6b5'),
+    'fix': ('#f0e97d', '#967500'),
+    'line': ('#66a6cd', '#226eb0'),
+    'route': ('#35dcc6', '#00705d'),
+    'mapLabel': ('#ffffff', '#143649'),
+}
+def palette(light):
+    return {key:pair[int(light)] for key,pair in COLORS.items()}
+
+def stylesheet(colors):
+    return Template(Path(__file__).with_name('style.qss').read_text()).substitute(colors)

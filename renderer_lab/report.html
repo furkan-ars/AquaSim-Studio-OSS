@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AquaSim · Grafik motoru karşılaştırması</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#142d40;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1220px;margin:auto;padding:32px 26px 72px}header,.row,.tools{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{border-bottom:1px solid #c2d0d9;padding-bottom:18px;font-weight:650}header span:first-child{font-size:18px}b{font-weight:650}a{color:#006b72}h1{font-size:clamp(27px,4vw,46px);line-height:1.1;margin:36px 0 14px;letter-spacing:-.04em}h2{font-size:22px;letter-spacing:-.02em;margin:0}p{margin:10px 0 18px;color:#476072}section{background:white;border-radius:18px;padding:25px;margin-top:22px;box-shadow:0 2px 5px #11324909;border:1px solid #dbe5eb}select{padding:10px;border:1px solid #b6c9d4;border-radius:8px;margin-left:8px;color:#11334c;background:#fff;font:inherit;font-size:14px}small,.note{font-size:13px;color:#50697b}figure{position:relative;overflow:hidden;margin:16px 0 10px;aspect-ratio:16/9;border-radius:12px;background:#074762}img{width:100%;position:absolute;inset:0}#left{clip-path:inset(0 50% 0 0)}#handle{position:absolute;left:50%;height:100%;border-right:2px solid white;filter:drop-shadow(0 1px 4px #163145)}#handle:after{content:'↔';position:absolute;top:50%;left:-19px;background:white;color:#13435b;font-size:23px;width:40px;height:40px;text-align:center;border-radius:50%;transform:translateY(-50%)}#slide{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:3px solid #048893}figure b{position:absolute;top:12px;left:14px;max-width:45%;font-size:13px;background:#102939d9;color:#fff;border-radius:7px;padding:6px 10px}figure b:last-of-type{right:14px;left:auto}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:12px;border-bottom:1px solid #dce6eb}th{color:#436275;background:#f3f7fa;font-size:12px}td:first-child,th:first-child{text-align:left;font-weight:650}td:first-child{color:#194c63}tr:last-child td{border:0}#bars{margin:24px 0;display:grid;gap:12px}.bar{display:grid;grid-template-columns:205px 1fr 100px;align-items:center;gap:12px;font-size:14px}.bar b{text-align:right;font-variant-numeric:tabular-nums}.rail{background:#ecf2f5;border-radius:5px}.ink{height:14px;border-radius:5px;background:#197696}.g{background:#0c9686}details{margin:18px 0 0}summary{cursor:pointer;color:#006770;font-weight:600}.badge{font-size:12px;letter-spacing:.08em;color:#056a68}footer{margin-top:20px;color:#486277;font-size:13px}@media(max-width:650px){main{padding:18px 10px}section{padding:17px 13px}.bar{grid-template-columns:1fr 95px;gap:4px}.rail{grid-column:1/3;grid-row:2}figure b{font-size:10px}.tools{gap:6px}select{font-size:12px}}
+</style></head>
+<body><main>
+<header><span>◈ &nbsp; AquaSim Studio</span><span class="badge">GRAFİK LABORATUVARI &nbsp; / &nbsp; 13.12.2026</span></header>
+<h1>Aynı göl, beş çizim yöntemi</h1>
+<p>Intel MacBook Pro · Radeon Pro 5300M · 1280 × 720 · 60 FPS hedefi · 50 Hz fizik · 35 atık ve 7 engel</p>
+<section><div class="row"><h2>Kare süreleri ve kaynak tüketimi</h2><select id="metric" aria-label="Ölçüm"></select></div>
+<div id="bars"></div><p class="note" id="detail"></p>
+<div id="mainTable" class="scroll"></div>
+<details><summary>İki turun ayrı ölçümleri</summary><div id="runTable" class="scroll"></div></details>
+</section>
+<section><h2>Görüntüyü karşılaştır</h2><p>İki motor seçip ayırıcıyı sürükle. Her iki kare de sürüş başlamadan önce, aynı gemi ve kamera konumunda alındı.</p>
+<div class="tools"><label>Sol<select id="a"></select></label><label>Sağ<select id="b"></select></label></div>
+<figure><img id="right" alt="Sağdaki sahne"><img id="left" alt="Soldaki sahne"><b id="al"></b><b id="bl"></b><div id="handle"></div><input id="slide" type="range" value="50" min="0" max="100" aria-label="Görüntü ayırıcı"></figure>
+<div class="row"><a id="origA" target="_blank">Sol kareyi aç</a><a id="origB" target="_blank">Sağ kareyi aç</a></div></section>
+<section><h2>Gecikme, sıcaklık ve doğrulama</h2><p class="note">Gecikme, işlenen komutun ilk çizim bildirimine kadar geçen süredir. Monitör ve fiziksel kumanda gecikmesi bu süreye dahil değildir.</p><div class="scroll" id="extra"></div>
+<p class="note">CPU ve bellek çizim sürecini ve alt süreçlerini kapsar. CPU yüzdesinde 100 bir mantıksal çekirdektir. GPU yükü ve sıcaklıklar sistem genelindedir. P95, karelerin %95’inin altında kaldığı süredir. P99 en yavaş %1’in sınırını gösterir. Görüntü farkı, Three.js karesinden ortalama mutlak RGB sapmasıdır. Bu değer görsel kalite puanı değildir.</p>
+<p class="note">Ortak sahnede bütün motorlar aynı üçgenleri ve aynı su denklemlerini kullanır. Ana uygulamadaki paneller, kayıt, görüntü işleme ve son işleme efektleri bu deneyin dışındadır. Başlık değerleri iki turun ortalamasıdır. En uzun aralık ve tepe değerleri iki turun en büyüğüdür.</p></section>
+<footer><a href="runs.csv">Tur ölçümleri · CSV</a> &nbsp; / &nbsp; <a href="average.csv">Özet · CSV</a></footer>
+</main>
+<script>
+const rows=__RESULTS__, names=__NAMES__,runs=__RUNS__;
+const el=id=>document.getElementById(id), num=(v,k=2)=>v==null?'—':v.toLocaleString('tr-TR',{minimumFractionDigits:k,maximumFractionDigits:k});
+const metrics={p99_ms:['P99 kare süresi','ms'],fps:['Ortalama hız','FPS'],low1:['En yavaş %1','FPS'],cpu_pct:['CPU yükü','%'],amd_pct:['AMD GPU yükü','%'],rss_mib:['Bellek','MiB'],latency95_ms:['Komuttan çizime P95','ms'],cpu_c:['CPU sıcaklığı','°C'],gpu_c:['GPU sıcaklığı','°C'],worst_ms:['En uzun kare','ms']};
+function options(id,labels){for(const [k,v] of Object.entries(labels))el(id).add(new Option(v,k));}
+for(const id of ['a','b'])options(id,names);
+el('b').value='mobile';
+options('metric',Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,v[0]])));
+function compare(){
+ for(const [id,side] of [['a','left'],['b','right']]){
+ const key=el(id).value;
+ el(side).src=key+'.png';el(id+'l').textContent=names[key];el('orig'+id.toUpperCase()).href=key+'.png';
+ }}
+function chart(){
+ const k=el('metric').value, high=k==='fps'||k==='low1', max=Math.max(...rows.map(r=>r[k]||0),.001);
+ el('detail').textContent=(high?'Yüksek değer daha iyidir.':'Düşük değer daha iyidir.')+' 60 FPS için kare başına süre 16,67 ms’dir.';
+ el('bars').innerHTML=rows.map(r=>'<div class="bar"><span>'+names[r.name]+'</span><div class="rail"><div class="ink '+(r.name==='mobile'||r.name==='forward_plus'||r.name==='gl_compatibility'?'g':'')+'" style="width:'+100*r[k]/max+'%"></div></div><b>'+num(r[k])+' '+metrics[k][1]+'</b></div>').join('');
+}
+function table(id,data,labels){
+ const tr=(tag,items)=>'<tr>'+items.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('')+'</tr>';
+ el(id).innerHTML='<table><thead>'+tr('th',['Çizim yöntemi',...Object.values(labels)])+'</thead><tbody>'+data.map(r=>tr('td',[names[r.name]+(r.run?' · '+r.run:''),...Object.keys(labels).map(k=>num(r[k],['n','above100'].includes(k)?0:2))])).join('')+'</tbody></table>';
+}
+const cols={fps:'FPS',low1:'%1 düşük',p95_ms:'P95 ms',p99_ms:'P99 ms',worst_ms:'En uzun ms',above100:'>100 ms',cpu_pct:'CPU %',amd_pct:'GPU %',rss_mib:'RSS MiB'};
+table('mainTable',rows,cols);table('runTable',runs,cols);
+table('extra',rows,{latency_ms:'Medyan ms',latency95_ms:'P95 ms',samples_pct:'Çizilen adım %',cpu_c:'CPU °C',gpu_c:'GPU °C',cpu_peak:'En sıcak CPU °C',mae:'RGB farkı'});
+el('slide').oninput=()=>{const v=el('slide').value;el('left').style.clipPath='inset(0 '+(100-v)+'% 0 0)';el('handle').style.left=v+'%';};
+el('metric').onchange=chart;el('a').onchange=el('b').onchange=compare;compare();chart();
+</script></body></html>

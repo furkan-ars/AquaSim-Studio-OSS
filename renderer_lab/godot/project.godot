@@ -1,0 +1,15 @@
+config_version=5
+[application]
+config/name="AquaSim • Godot Lab"
+run/main_scene="res://Preview.tscn"
+config/features=PackedStringArray("4.8")
+run/max_fps=60
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/dpi/allow_hidpi=true
+window/stretch/mode="viewport"
+window/vsync/vsync_mode=1
+[rendering]
+renderer/rendering_method="mobile"
+environment/defaults/default_clear_color=Color(0.1,0.26,0.36,1)
