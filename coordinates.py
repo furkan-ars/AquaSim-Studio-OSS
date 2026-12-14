@@ -30,17 +30,30 @@ def wgs84(x, y, origin):
     return origin[0]+y/north, (origin[1]+x/east+180)%360-180
 
 
+class _RouteTree(ET.TreeBuilder):
+    """GPX data has no need for document types or custom entities."""
+
+    def doctype(self, name, pubid, system):
+        raise ValueError("GPX dosyasında DTD kullanılamaz")
+
+
 def load_route(path, origin):
     path = Path(path)
-    if path.stat().st_size > 2_000_000:
+    with path.open('rb') as stream:
+        data = stream.read(2_000_001)
+    if len(data) > 2_000_000:
         raise ValueError("Rota dosyası 2 MB sınırını aşıyor")
     if path.suffix.lower() == '.gpx':
-        root = ET.parse(path).getroot()
+        parser = ET.XMLParser(target=_RouteTree())
+        parser.feed(data)
+        root = parser.close()
+        if root.tag.split('}')[-1] != 'gpx':
+            raise ValueError("GPX belgesi bekleniyor")
         nodes = (root.findall('.//{*}rtept') or root.findall('.//{*}trkpt')
                  or root.findall('.//{*}wpt'))
         coords = [(float(p.attrib['lon']), float(p.attrib['lat'])) for p in nodes]
     else:
-        obj = json.loads(path.read_text(encoding='utf-8-sig'))
+        obj = json.loads(data.decode('utf-8-sig'))
         if obj.get('type') == 'FeatureCollection':
             obj, = obj['features']
         geom = obj.get('geometry', obj)

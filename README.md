@@ -35,6 +35,8 @@ The white dots are targets in order. Target 5 is also the starting point. Grey c
 
 Seed 6 illustrates a difference in completion. Seed 42 shows a tie at this precision. These are two selected simulations. A general comparison would need more trials. Energy estimates use illustrative parameters without calibration against a physical boat.
 
+**Try 20 paired maps.** GPS finished 14 of 20 missions and A* finished 16. Both missed the time limit on four maps. [Reproduce all 40 runs and inspect the failures](docs/route-sweep.md).
+
 ## Run from source
 
 On Intel macOS, install Python 3.13 and the Xcode Command Line Tools. Use Godot 4.8 in the Applications folder for the embedded 3D view. The command-line comparison needs no Godot process or connected hardware.

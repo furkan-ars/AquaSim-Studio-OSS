@@ -12,3 +12,7 @@ This inventory separates files in the source tree from software installed by the
 | Logo, screenshots, shaders and geometry | Assets, docs and Godot scene | Confirm ownership and contributor permissions. Meshes and the noise texture can be reproduced from the local renderer sources. |
 
 The [build specification](AquaSim%20Studio.spec) lists runtime data files. The Python environment, generated application and Godot executable are excluded from this source copy.
+
+## Project provenance
+
+The maintainer reports using generative AI to develop the project code and visual assets. The route comparison data comes from running the simulator on synthetic maps. Third-party software retains its own notices and license terms.

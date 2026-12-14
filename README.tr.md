@@ -31,6 +31,8 @@ Robot 120 saniyede beş hedefe ulaşabiliyor mu? İki yöntem de aynı başlang�
 
 İlk örnekte A* son hedefe ulaştı. İkinci örnekte iki yöntem aynı sonucu verdi. Bu iki koşu, yöntemlerin genel performansını sıralamak için yeterli değildir.
 
+**20 haritayı karşılaştırın.** GPS 20 görevin 14’ünü, A* 16’sını tamamladı. Dört haritada ikisi de süreyi aştı. [40 koşunun verileri ve tekrarlama adımları](docs/route-sweep.md).
+
 ## Kurulum
 
 Bu kaynak sürümü Intel Mac için hazırlanmıştır. Python 3.13, Xcode komut satırı araçları ve C++20 derleyicisi gerekir. Godot görünümü için Godot 4.8'i Uygulamalar klasörüne kurun. Proje dizininde aşağıdaki komutları çalıştırın.

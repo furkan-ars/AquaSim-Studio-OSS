@@ -76,3 +76,6 @@ id_ed25519*
 *.local
 .envrc
 .pypirc
+
+# Only the reviewed synthetic reference data belongs in source control.
+!/docs/route-sweep.csv
