@@ -104,7 +104,9 @@ def analyze(src,export=None):
         shutil.copyfile(src/f"{matches[0]['run']}-{key}"/'scene.png',export/(key+'.png'))
     save(combined,export/'average.csv')
     text=(HERE/'report.html').read_text()
-    (export/'index.html').write_text(text.replace('__RESULTS__',json.dumps(combined)).replace('__NAMES__',json.dumps(NAMES)).replace('__RUNS__',json.dumps(rows)))
+    # Keep data inside the script even when a label contains HTML delimiters.
+    data=json.dumps(dict(rows=combined,names=NAMES,runs=rows)).replace('<',r'\u003c')
+    (export/'index.html').write_text(text.replace('__REPORT_DATA__',data),encoding='utf-8')
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()

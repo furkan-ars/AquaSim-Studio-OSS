@@ -23,7 +23,7 @@
 <footer><a href="runs.csv">Tur ölçümleri · CSV</a> &nbsp; / &nbsp; <a href="average.csv">Özet · CSV</a></footer>
 </main>
 <script>
-const rows=__RESULTS__, names=__NAMES__,runs=__RUNS__;
+const {rows,names,runs}=__REPORT_DATA__;
 const el=id=>document.getElementById(id), num=(v,k=2)=>v==null?'—':v.toLocaleString('tr-TR',{minimumFractionDigits:k,maximumFractionDigits:k});
 const metrics={p99_ms:['P99 kare süresi','ms'],fps:['Ortalama hız','FPS'],low1:['En yavaş %1','FPS'],cpu_pct:['CPU yükü','%'],amd_pct:['AMD GPU yükü','%'],rss_mib:['Bellek','MiB'],latency95_ms:['Komuttan çizime P95','ms'],cpu_c:['CPU sıcaklığı','°C'],gpu_c:['GPU sıcaklığı','°C'],worst_ms:['En uzun kare','ms']};
 function options(id,labels){for(const [k,v] of Object.entries(labels))el(id).add(new Option(v,k));}
@@ -35,14 +35,44 @@ function compare(){
  const key=el(id).value;
  el(side).src=key+'.png';el(id+'l').textContent=names[key];el('orig'+id.toUpperCase()).href=key+'.png';
  }}
+function element(tag, text, className){
+ const node=document.createElement(tag);
+ if(text!==undefined)node.textContent=text;
+ if(className)node.className=className;
+ return node;
+}
 function chart(){
- const k=el('metric').value, high=k==='fps'||k==='low1', max=Math.max(...rows.map(r=>r[k]||0),.001);
+ const k=el('metric').value;
+ if(!Object.hasOwn(metrics,k))return;
+ const high=k==='fps'||k==='low1', max=Math.max(...rows.map(r=>r[k]||0),.001);
  el('detail').textContent=(high?'Yüksek değer daha iyidir.':'Düşük değer daha iyidir.')+' 60 FPS için kare başına süre 16,67 ms’dir.';
- el('bars').innerHTML=rows.map(r=>'<div class="bar"><span>'+names[r.name]+'</span><div class="rail"><div class="ink '+(r.name==='mobile'||r.name==='forward_plus'||r.name==='gl_compatibility'?'g':'')+'" style="width:'+100*r[k]/max+'%"></div></div><b>'+num(r[k])+' '+metrics[k][1]+'</b></div>').join('');
+ const bars=rows.map(r=>{
+  const bar=element('div',undefined,'bar');
+  const rail=element('div',undefined,'rail');
+  const godot=['mobile','forward_plus','gl_compatibility'].includes(r.name);
+  const ink=element('div',undefined,godot?'ink g':'ink');
+  ink.style.width=(100*r[k]/max)+'%';
+  rail.append(ink);
+  bar.append(element('span',names[r.name]),rail,element('b',num(r[k])+' '+metrics[k][1]));
+  return bar;
+ });
+ el('bars').replaceChildren(...bars);
 }
 function table(id,data,labels){
- const tr=(tag,items)=>'<tr>'+items.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('')+'</tr>';
- el(id).innerHTML='<table><thead>'+tr('th',['Çizim yöntemi',...Object.values(labels)])+'</thead><tbody>'+data.map(r=>tr('td',[names[r.name]+(r.run?' · '+r.run:''),...Object.keys(labels).map(k=>num(r[k],['n','above100'].includes(k)?0:2))])).join('')+'</tbody></table>';
+ const view=element('table'), head=element('thead'), body=element('tbody');
+ const header=element('tr');
+ for(const title of ['Çizim yöntemi',...Object.values(labels)])header.append(element('th',title));
+ head.append(header);
+ for(const r of data){
+  const row=element('tr');
+  row.append(element('td',names[r.name]+(r.run?' · '+r.run:'')));
+  for(const key of Object.keys(labels)){
+   row.append(element('td',num(r[key],['n','above100'].includes(key)?0:2)));
+  }
+  body.append(row);
+ }
+ view.append(head,body);
+ el(id).replaceChildren(view);
 }
 const cols={fps:'FPS',low1:'%1 düşük',p95_ms:'P95 ms',p99_ms:'P99 ms',worst_ms:'En uzun ms',above100:'>100 ms',cpu_pct:'CPU %',amd_pct:'GPU %',rss_mib:'RSS MiB'};
 table('mainTable',rows,cols);table('runTable',runs,cols);
