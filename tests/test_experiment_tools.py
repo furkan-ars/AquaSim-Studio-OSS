@@ -1,6 +1,7 @@
 """Check command-line experiments, build metadata and packaged test results."""
 import csv
 import json
+import itertools
 import shutil
 import subprocess
 import sys
@@ -63,7 +64,7 @@ def test_latency_reports_percentiles_and_stops_worker(monkeypatch, capsys):
             worker.latest = json.dumps(dict(left=command['left'], runtime={'command_ms': next(samples)}))
     worker.send.side_effect = respond
     monkeypatch.setattr(latency, 'Worker', lambda *_: worker)
-    monkeypatch.setattr(latency, 'time', MagicMock(monotonic=lambda: 0))
+    monkeypatch.setattr(latency, 'time', MagicMock(monotonic=itertools.count(step=.01).__next__))
     latency.measure()
     assert json.loads(capsys.readouterr().out) == dict(samples=100, median_ms=50.5, p95_ms=95, max_ms=100)
     worker.send.assert_called_with('quit')
@@ -81,9 +82,8 @@ def test_package_check_requires_all_scenes_and_summary(tmp_path, monkeypatch):
     binary.parent.mkdir(parents=True)
     binary.touch()
     monkeypatch.setattr(verify_mac, 'ROOT', tmp_path)
-    monkeypatch.setattr(verify_mac, 'sys', SimpleNamespace(platform='darwin',
-                        argv=['verify', str(app), '--only', 'smoke']))
-    monkeypatch.setattr(sys, 'argv', verify_mac.sys.argv)
+    monkeypatch.setattr(verify_mac, 'sys', SimpleNamespace(platform='darwin'))
+    monkeypatch.setattr(sys, 'argv', ['verify', str(app), '--only', 'smoke'])
     monkeypatch.setattr(verify_mac, 'cpu_limits', lambda: ('100', '100'))
     commands = []
     def spawn(cmd, stdout, **kwargs):

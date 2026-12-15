@@ -6,7 +6,7 @@ Use synthetic inputs. Remove account names, full paths and location data. Keep d
 
 ## Local checks
 
-Run from the project root with the native module built. Node.js is needed for the last command.
+Run from the project root with the native module built. Install Node.js for the mesh export test and the JavaScript suite.
 
 ```sh
 ctest --test-dir build/native --output-on-failure
@@ -16,7 +16,18 @@ node --test tests/*.cjs
 
 [Simulation checks](.github/workflows/checks.yml) run the headless suite on Linux and all Python tests on Intel macOS. The Mac job checks for unexpected skips and missing desktop tests. It covers Qt controls, frame timing metrics and the Godot packet format with an offscreen Qt platform. Use the [desktop checks](VALIDATION.md) for actual rendering and frame rate.
 
-The job summary reports Python line coverage and the Linux time per simulation step. The timing check compares the median of three paired runs on seed 6 against the simulation time step. It includes setup and state sampling. Compare timings on similar runners only.
+The macOS job fails below **80% Python line coverage**. It counts tracked Python modules, including command-line tools and renderers, excluding only test files. The desktop diagnostics use synthetic frames and a virtual clock to verify that a frozen view, missing camera feed or failed renderer cannot pass a check. The real display and GPU still require a separate run.
+
+To reproduce the coverage check after building the native module, run these commands from the project root.
+
+```sh
+.venv/bin/python -m pip install -r requirements-ci.txt
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m coverage run --source=. -m pytest -q tests renderer_lab/test_mobile.py
+git ls-files -z -- '*.py' ':!tests/**' ':!renderer_lab/test_*.py' |
+  xargs -0 .venv/bin/python -m coverage report --precision=2 --fail-under=80
+```
+
+The Linux job reports time per simulation step. The timing check compares the median of three paired runs on seed 6 against the simulation time step. It includes setup and state sampling. Compare timings on similar runners only.
 
 The quality job checks Python errors, JavaScript syntax, workflow syntax, known vulnerabilities in pinned Python dependencies and version consistency. For a local check, install `requirements-ci.txt` in a separate environment, then run the following from the project root.
 

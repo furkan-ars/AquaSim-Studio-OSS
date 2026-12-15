@@ -100,7 +100,7 @@ jobs:
         run: |
           # PySide registers virtual source files. Report only tracked project modules.
           git ls-files -z -- '*.py' ':!tests/**' ':!renderer_lab/test_*.py' |
-            xargs -0 python -m coverage report --precision=2 --fail-under=70 --format=markdown |
+            xargs -0 python -m coverage report --precision=2 --fail-under=80 --format=markdown |
             tee -a "$GITHUB_STEP_SUMMARY"
 
   quality:

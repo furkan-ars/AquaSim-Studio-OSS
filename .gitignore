@@ -79,3 +79,7 @@ id_ed25519*
 
 # Only the reviewed synthetic reference data belongs in source control.
 !/docs/route-sweep.csv
+
+# Local Python coverage database
+.coverage
+.coverage.*
