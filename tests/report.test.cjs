@@ -27,6 +27,13 @@ test('comparison report keeps labels as text and redraws the selected metric', (
     Option: class { constructor(text, value) { this.value = value; } },
     __REPORT_DATA__: {names: {mobile: label}, rows: [row], runs: [row]},
   });
+  const selector = getElementById('a');
+  assert.equal(getElementById('left').src, 'mobile.png');
+  assert.equal(getElementById('origA').href, 'mobile.png');
+  selector.value = 'unknown';
+  selector.onchange();
+  assert.equal(getElementById('left').src, 'mobile.png');
+  assert.equal(getElementById('origA').href, 'mobile.png');
   const bars = getElementById('bars');
   assert.equal(bars.children[0].children[0].textContent, label);
   const table = getElementById('runTable').children[0];

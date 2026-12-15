@@ -30,11 +30,21 @@ function options(id,labels){for(const [k,v] of Object.entries(labels))el(id).add
 for(const id of ['a','b'])options(id,names);
 el('b').value='mobile';
 options('metric',Object.fromEntries(Object.entries(metrics).map(([k,v])=>[k,v[0]])));
+// The report exports exactly these five local screenshots.
+const screenshots=new Map([
+ ['three','three.png'], ['qt','qt.png'], ['mobile','mobile.png'],
+ ['forward_plus','forward_plus.png'], ['gl_compatibility','gl_compatibility.png']
+]);
 function compare(){
  for(const [id,side] of [['a','left'],['b','right']]){
- const key=el(id).value;
- el(side).src=key+'.png';el(id+'l').textContent=names[key];el('orig'+id.toUpperCase()).href=key+'.png';
- }}
+  const key=el(id).value;
+  const image=screenshots.get(key);
+  if(!image)continue;
+  el(side).src=image;
+  el(id+'l').textContent=names[key];
+  el('orig'+id.toUpperCase()).href=image;
+ }
+}
 function element(tag, text, className){
  const node=document.createElement(tag);
  if(text!==undefined)node.textContent=text;
