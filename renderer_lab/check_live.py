@@ -69,6 +69,12 @@ def run(seconds=6):
                 w.drive(0,0)
             assert w.webgl and w.embedded() and w.state['distance']>.25
             w.select_camera('belt')
+            recorded = w.db.active
+            renderer = w.proc.processId()
+            w.language_combo.setCurrentIndex(w.language_combo.findData('en'))
+            assert w.camera.currentText() == 'Conveyor' and w.running
+            assert w.db.active == recorded and w.proc.processId() == renderer
+            assert w.cards['astar'].text() == 'A* route'
             wait(lambda: w.frame_samples[-1]['angle']>2.8)
             data=w.frame_samples[-1]
             assert abs(data['slat']-.928*(.5-(data['travel']/1.2)%1))<.0001
@@ -100,6 +106,11 @@ def run(seconds=6):
             w.stop_record()
             w.load_session()
             assert w.replay
+            replay_id = w.replay
+            w.language_combo.setCurrentIndex(w.language_combo.findData('tr'))
+            assert w.replay == replay_id and w.camera.currentText() == 'Takip'
+            assert w.proc.processId() == renderer
+            print('LANGUAGE CHECK OK', flush=True)
             wait(lambda: w.frame_samples[-1]['t']<.2)
             w.seek(w.position.maximum())
             wait(lambda: bool(w.frame_samples and w.frame_samples[-1]['t']>=w.state['t']-.15))

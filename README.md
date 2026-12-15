@@ -4,7 +4,9 @@
 
 Simulate a surface robot collecting floating waste on a 60 × 40 m lake. Drive it manually, follow GPS waypoints or try A* on the same map. Record a mission and replay it to see how currents, noisy measurements and obstacles change its path.
 
-**Source version 1.5.2** · Intel macOS desktop · Turkish interface · Python 3.13 and C++20
+**Source version 1.5.3** · Intel macOS desktop · English and Turkish · Python 3.13 and C++20
+
+Choose **English** or **Türkçe** under **Dil / Language** in the left sidebar. The app remembers this choice. You can change languages during a mission or replay. PDF reports use the selected language. The simulation, recordings and machine-readable export formats remain unchanged.
 
 ![AquaSim showing a conveyor between two hulls, live power readings and a speed plot](docs/studio.png)
 

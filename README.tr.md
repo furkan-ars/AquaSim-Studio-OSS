@@ -1,8 +1,10 @@
-# AquaSim Studio 1.5.2
+# AquaSim Studio 1.5.3
 
 AquaSim Studio, su yüzeyindeki atıkları toplayan bir robotu çevrimdışı simüle eder. Manuel sürüş ve otonom görevler aynı göl sahnesinde çalışır. Hareket modelinin parametreleri temsilidir. Gerçek robot ölçümleriyle kalibrasyon yapılmadı.
 
 [English](README.md) · [Kurulum](#kurulum) · [İlk görev](#ilk-görev) · [Matematiksel model](MODEL.md) · [Mimari](ARCHITECTURE.md) · [Testler](VALIDATION.md) · [3B görünüm](renderer_lab/README.md)
+
+Sol menüde **Dil / Language** bölümünden **Türkçe** veya **English** seçin. Tercihiniz sonraki açılışlarda korunur. Görev veya tekrar sırasında da dili değiştirebilirsiniz. PDF raporu seçilen dilde oluşturulur. Simülasyon, görev kayıtları ve veri aktarım biçimleri aynı kalır.
 
 ![Konveyör kamerası, güç göstergeleri ve hız grafiği](docs/studio.png)
 

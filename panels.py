@@ -10,6 +10,7 @@ class Chart(QWidget):
         super().__init__()
         self.s=None
         self.mini=mini
+        self.north_label='K ↑    5 m / kare'
         self.colors=palette(False)
         self.setMinimumHeight(132 if mini else 210)
         self.points=[]
@@ -54,7 +55,7 @@ class Chart(QWidget):
         if not self.mini:
             p.setFont(QFont('Menlo',10))
             pen(colors['mapText'])
-            p.drawText(pos(-29,18),'K ↑    5 m / kare')
+            p.drawText(pos(-29,18),self.north_label)
             a,b,c,d=s['cfg']['area']
             pen(colors['area'])
             p.drawRect(QRectF(pos(a,d),pos(c,b)))

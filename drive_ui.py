@@ -269,12 +269,17 @@ class Deck:
     def update_hud(self,s):
         if not self.immersive or not self.hud_on:
             return
+        t=self.t
+        battery=t.percent(f"{s['battery']:.0f}")
+        left=t.percent(f"{s['left']*100:+.0f}")
+        right=t.percent(f"{s['right']*100:+.0f}")
+        area=t.percent(f"{s['coverage']:.0f}")
         self.hud_text.setText(f"{self.clock.text()}    {s['speed']:.2f} m/s    {math.degrees(s['yaw'])%360:03.0f}°"
-                              f"    Pil %{s['battery']:.0f}    {s['power']:.0f} W    Çöp {s['count']}/{s['cfg']['trash_count']}")
+                              f"    {t('Pil')} {battery}    {s['power']:.0f} W    {t('Çöp')} {s['count']}/{s['cfg']['trash_count']}")
         self.hud_status.setText(f"{self.scene_title.text()}   ·   {self.camera.currentText()}   ·   {self.fps.text()}\n"
-                                f"Sol %{s['left']*100:+.0f}   Sağ %{s['right']*100:+.0f}   "
-                                f"Bant {'açık' if s['belt'] else 'kapalı'}   ·   {'P duraklat' if self.running else 'P başlat'}   ·   H gizle\n"
-                                f"{s['distance']:.1f} m   ·   Alan %{s['coverage']:.0f}   ·   Hedef {s['reached']}/{s['total']}"
+                                f"{t('Sol')} {left}   {t('Sağ')} {right}   "
+                                f"{t('Bant')} {t('açık' if s['belt'] else 'kapalı')}   ·   {t('P duraklat' if self.running else 'P başlat')}   ·   {t('H gizle')}\n"
+                                f"{s['distance']:.1f} m   ·   {t('Alan')} {area}   ·   {t('Hedef')} {s['reached']}/{s['total']}"
                                 +('   ·   Eco' if s['cfg'].get('eco') else ''))
         self.size_hud()
 
@@ -423,7 +428,7 @@ class Deck:
 
     def slider_labels(self):
         for slider,label,name in zip(self.sliders,self.motor_titles,('Sol motor','Sağ motor')):
-            label.setText(f'{name}    {slider.value():+d} %')
+            label.setText(f'{self.t(name)}    {slider.value():+d} %')
 
     def slider_drive(self,*_):
         self.slider_labels()
@@ -436,8 +441,12 @@ class Deck:
             b.setChecked(selected==name)
         if selected!='manual':
             self.planner.setCurrentIndex(self.planner.findData(selected))
-        self.draft_label.setText('Seçim  ·  '+self.mode.currentText())
-        self.start_button.setText('Manuel kontrolü al' if selected=='manual' else 'Görevi başlat')
+        self.mission_caption()
+
+    def mission_caption(self):
+        selected=self.mode.currentData()
+        self.draft_label.setText(self.t('Seçim  ·  {mode}').format(mode=self.mode.currentText()))
+        self.t.caption(self.start_button,'Manuel kontrolü al' if selected=='manual' else 'Görevi başlat')
 
     def draft(self,name):
         if self.mode.currentData()==name:
@@ -451,7 +460,7 @@ class Deck:
         name=self.mode.currentData()
         if name in ('waypoint','astar') and not self.points:
             self.switch(2)
-            self.guidance.setText('Önce bir hedef seç.')
+            self.t.caption(self.guidance,'Önce bir hedef seç.')
             return
         self.release_held()
         self.set_thrust(0,0)

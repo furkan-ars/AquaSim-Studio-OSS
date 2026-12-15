@@ -7,7 +7,7 @@ version=$("$engine/Contents/MacOS/Godot" --version)
 [[ "$version" == 4.8.* ]] || { echo "Godot 4.8 gerekli"; exit 1; }
 ./native.command
 export PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache"
-release="dist/1.5.2"
+release="dist/1.5.3"
 app="$release/AquaSim Studio.app"
 .venv/bin/pyinstaller --noconfirm --distpath "$release" --workpath build/package "AquaSim Studio.spec"
 mkdir -p "$app/Contents/Helpers"

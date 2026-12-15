@@ -4,7 +4,7 @@
 from pathlib import Path
 import sys
 
-version='1.5.2'
+version='1.5.3'
 # Ship only known runtime assets, even when the build directory has local files.
 datas = [('style.qss', '.')]
 def include(folder, names):

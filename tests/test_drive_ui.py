@@ -284,3 +284,86 @@ def test_dashboard_backs_off_when_godot_is_fast_but_qt_is_late():
     for i in range(511,1021):
         cadence.observe_poll(.30+i*.008)
     assert cadence.ui_level==0
+
+
+def test_language_switch_preserves_mission_camera_and_settings(deck, tmp_path):
+    from PySide6.QtCore import QSettings
+    w = deck
+    assert w.language_combo.currentData() == 'tr'
+    w.draft('astar')
+    w.start_mission()
+    w.select_camera('orbit')
+    w.camera_widgets['distance'].setValue(7.5)
+    w.toggle_theme()
+    w.record_toggle()
+    before = (w.worker, w.generation, w.db.active, w.mode.currentData(), w.active_mode,
+              list(w.points), dict(w.camera_options), w.pending, w.camera.currentData(), w.light)
+    w.language_combo.setCurrentIndex(w.language_combo.findData('en'))
+    assert w.running and w.db.active
+    assert w.title.text() == 'Mission control'
+    assert w.camera.currentText() == 'Orbit'
+    assert w.mode.currentText() == 'A* route'
+    assert 'Pause' in w.play.text() and 'Stop recording' in w.record.text()
+    assert w.cards['astar'].isChecked() and w.start_button.text() == 'Start mission'
+    assert w.theme_btn.text().endswith('Dark theme')
+    assert QSettings(str(tmp_path/'display.ini'), QSettings.Format.IniFormat).value('language') == 'en'
+    w.language_combo.setCurrentIndex(0)
+    assert before == (w.worker, w.generation, w.db.active, w.mode.currentData(), w.active_mode,
+                      w.points, w.camera_options, w.pending, w.camera.currentData(), w.light)
+    assert w.camera.currentText() == 'Yörünge' and 'Duraklat' in w.play.text()
+    w.stop_record()
+    w.set_running(False)
+
+
+def test_language_switch_preserves_route_edit_and_translates_telemetry(deck):
+    w = deck
+    w.switch(2)
+    w.planner.setCurrentIndex(w.planner.findData('lawn'))
+    w.pick(2, 4)
+    corner = w.corner
+    w.language_combo.setCurrentIndex(1)
+    assert corner is not None and w.corner == corner
+    assert 'First corner' in w.guidance.text() and 'Area (m)' in w.route_list.toPlainText()
+    events = ['2.50 s · GPS sinyal kaybı giderildi']
+    state = dict(w.state, status='Güvenli duruş', events=events)
+    w.show_frame(state)
+    assert w.scene_title.text() == 'Safety stop'
+    assert 'Resolved · GPS signal lost' in w.log.text()
+    assert state['status'] == 'Güvenli duruş' and state['events'] == events
+    for i in range(12):
+        w.switch(i)
+        assert w.tab_titles[i].text() == w.title.text().upper()
+    assert w.faults['jam'].text() == 'Conveyor jam'
+    assert 'On belt' in w.values[6].text()
+    assert w.lab.run.text() == 'Monte Carlo experiment'
+    w.language_combo.setCurrentIndex(0)
+    assert w.scene_title.text() == state['status']
+
+
+def test_english_pdf_keeps_turkish_default(deck, tmp_path):
+    from PySide6.QtPdf import QPdfDocument
+    from reports import write_pdf
+    for code, title in [('tr', 'Görev performans raporu'), ('en', 'Mission performance report')]:
+        path = tmp_path / (code+'.pdf')
+        write_pdf(deck.state, path, code)
+        pdf = QPdfDocument(None)
+        assert pdf.load(str(path)) == QPdfDocument.Error.None_
+        assert title in pdf.metaData(QPdfDocument.MetaDataField.Title)
+        assert pdf.pageCount() == 1
+        pdf.close()
+
+
+def test_language_restored_on_open(deck, tmp_path):
+    import main
+    deck.language_combo.setCurrentIndex(1)
+    deck.close()
+    reopened = main.Window(tmp_path)
+    try:
+        assert reopened.language_combo.currentData() == 'en'
+        assert reopened.title.text() == 'Mission control'
+        assert reopened.mode.currentText() == 'Manual'
+        assert reopened.camera.currentText() == 'Follow'
+        assert reopened.start_button.text() == 'Take manual control'
+        assert reopened.t.language == 'en'
+    finally:
+        reopened.close()

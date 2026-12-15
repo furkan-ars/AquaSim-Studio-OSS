@@ -22,6 +22,7 @@ if (sys.platform=='darwin' and os.uname().machine=='x86_64'
     os.environ['QT_WIDGETS_RHI_BACKEND']='opengl'
 from coordinates import load_route
 from lab_ui import Laboratory
+from ui_language import Interface
 from PySide6.QtCore import Qt, QUrl, QTimer, QObject, Signal, Slot, QStandardPaths, QEvent, QSettings, QSignalBlocker
 from PySide6.QtGui import QIcon, QPixmap, QColor, QSurfaceFormat
 from PySide6.QtWidgets import (QApplication,QWidget,QMainWindow,QFrame,QHBoxLayout,QVBoxLayout,
@@ -41,7 +42,7 @@ if sys.platform=='darwin':
     from aquasim_native import SimulationActivity
 
 ROOT=Path(__file__).resolve().parent
-VERSION='1.5.2'
+VERSION='1.5.3'
 
 
 def configure_display():
@@ -141,7 +142,7 @@ class Bridge(QObject):
         if self.w.running and not self.w.is_map():
             self.w.panel_cadence.sample(n,self.w.fps_limit)
             self.w.frame_rate.emit(n)
-        self.w.fps.setText(f'{n:.0f} kare/sn' if self.w.webgl and self.w.running and not self.w.is_map() else '2D' if self.w.is_map() else '3D')
+        self.w.fps.setText(f'{n:.0f} '+self.w.t('kare/sn') if self.w.webgl and self.w.running and not self.w.is_map() else '2D' if self.w.is_map() else '3D')
 
 class Window(Deck,QMainWindow):
     bridge_type=Bridge
@@ -155,6 +156,7 @@ class Window(Deck,QMainWindow):
         folder=Path(data or QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation))
         folder.mkdir(exist_ok=True,parents=True)
         self.settings=QSettings(str(folder/'display.ini'),QSettings.Format.IniFormat)
+        self.t=Interface(self.settings.value('language','tr'))
         self.light=self.settings.value('theme','dark')=='light'
         self.fps_limit,self.profile=read_display(self.settings)
         self.panel_cadence=PanelCadence()
@@ -187,6 +189,9 @@ class Window(Deck,QMainWindow):
         self.values={}
         self.buttons=[]
         self.build()
+        self.t.collect(self)
+        self.refresh_language()
+        self.language_combo.currentIndexChanged.connect(self.change_language)
         self.apply_palette()
         self.switch(0)
         self.show_frame(self.state)
@@ -232,6 +237,11 @@ class Window(Deck,QMainWindow):
             self.buttons.append(b)
         n.addStretch()
         label(nav,'●   SIL   /   Yerel','accent')
+        label(nav,'Dil / Language','caption')
+        self.language_combo=combo(nav,{'tr':'Türkçe','en':'English'},self.t.language)
+        self.language_combo.setObjectName('language')
+        self.language_combo.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.language_combo.setToolTip('Arayüz dili')
         self.theme_btn=button(nav,'',self.toggle_theme)
         self.theme_btn.setToolTip('Açık veya koyu temaya geç')
         label(nav,f'AquaSim Studio   {VERSION}','muted')
@@ -341,15 +351,47 @@ class Window(Deck,QMainWindow):
         self.mid.setSizes([740,296])
         self.tabs=QStackedWidget()
         right.addWidget(self.tabs)
+        self.tab_titles=[]
         self.build_tabs()
         self.build_hud()
         self.log=label(body,'','muted')
         self.log.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
         self.log.setFixedHeight(20)
 
+    def refresh_language(self):
+        # Updating labels in place avoids restarting the worker or the renderer.
+        self.t.refresh()
+        self.language_combo.setAccessibleName(self.t('Arayüz dili'))
+        for i,name in enumerate(PAGES):
+            self.buttons[i].setText(ICONS[i]+'   '+self.t(name))
+            heading=name.upper().replace('I','İ') if self.t.language=='tr' else self.t(name).upper()
+            self.tab_titles[i].setText(heading)
+        self.title.setText(self.t(PAGES[self.page]))
+        self.slider_labels()
+        self.mission_caption()
+        for chart in (self.map,self.mini,self.radar):
+            chart.north_label=self.t('K ↑    5 m / kare')
+            chart.update()
+        if self.sessions.count()==1 and self.sessions.itemData(0) is None:
+            self.sessions.setItemText(0,self.t('Tamamlanmış kayıt yok'))
+        if self.planner.currentData()=='lawn':
+            self.replace(self.points)
+        if self.preview.pixmap() is None or self.preview.pixmap().isNull():
+            self.preview.setText(self.t('Kamera  ·  Harita görünümü' if self.is_map() else 'Kamera bekleniyor'))
+        if self.fps.text().endswith((' kare/sn',' FPS')) and not self.fps.text().startswith('Godot'):
+            self.fps.setText(self.fps.text().split()[0]+' '+self.t('kare/sn'))
+        self.lab.refresh_language()
+
+    def change_language(self):
+        self.t.language=self.language_combo.currentData()
+        self.settings.setValue('language',self.t.language)
+        self.settings.sync()
+        self.refresh_language()
+        self.show_frame(self.state)
+
     def apply_palette(self):
         colors=palette(self.light)
-        self.theme_btn.setText('☾   Koyu temaya geç' if self.light else '☀   Açık temaya geç')
+        self.t.caption(self.theme_btn,'☾   Koyu temaya geç' if self.light else '☀   Açık temaya geç')
         self.setStyleSheet(stylesheet(colors))
         self.plot.setBackground(colors['surface'])
         for axis in ('left','bottom'):
@@ -380,7 +422,7 @@ class Window(Deck,QMainWindow):
         outer=QWidget()
         self.tabs.addWidget(outer)
         l=scroll(layout(outer))
-        label(l,PAGES[i].upper().replace('I','İ'),'caption')
+        self.tab_titles.append(label(l,'','caption'))
         return l
 
     def config(self,l,key,title,values,live=True):
@@ -408,7 +450,7 @@ class Window(Deck,QMainWindow):
         if live:
             self.worker.send('cfg',{key:v})
         else:
-            self.reset_button.setText('↺  Uygula')
+            self.t.caption(self.reset_button,'↺  Uygula')
 
     def info(self,l,i):
         self.values[i]=label(l,'','',True)
@@ -506,7 +548,7 @@ class Window(Deck,QMainWindow):
         self.info(l,2)
         l.addStretch()
         l=self.tab(3)
-        self.preview=label(l,'Kamera bekleniyor','muted')
+        self.preview=label(l,'','muted')
         self.info(l,3)
         for k,t,v in [('gps_noise','GPS σ m',(0,5,.05)),('imu_noise','IMU σ rad',(0,.5,.001)),
                       ('lidar_range','LiDAR m',(1,40,1)),('lidar_noise','LiDAR σ m',(0,1,.01)),('lidar_blind','Arka kör açı °',(0,270,5))]:
@@ -519,7 +561,7 @@ class Window(Deck,QMainWindow):
             self.config(l,k,t,(-3,3,.01))
         self.config(l,'gps_drift','GPS sürüklenme (m/√s)',(0,1,.01))
         self.config(l,'geometric','Algılama',{False:'OpenCV',True:'Geometrik'})
-        button(l,'LiDAR haritası',lambda:self.camera.setCurrentIndex(4))
+        button(l,'LiDAR haritası',lambda:self.select_camera('map'))
         l.addStretch()
         l=self.tab(4)
         self.sliders=[]
@@ -707,7 +749,7 @@ class Window(Deck,QMainWindow):
         for j,b in enumerate(self.buttons):
             b.setChecked(j==i)
         self.tabs.setCurrentIndex(i)
-        self.title.setText(PAGES[i])
+        self.title.setText(self.t(PAGES[i]))
         self.series.setCurrentIndex({4:2,7:1}.get(i,0))
         self.map.edit=i==2
         self.map.lidar=i==3
@@ -739,7 +781,7 @@ class Window(Deck,QMainWindow):
             self.place_hud()
         self.fps.setText('2D' if self.is_map() else '3D')
         if self.is_map():
-            self.preview.setText('Kamera  ·  Harita görünümü')
+            self.preview.setText(self.t('Kamera  ·  Harita görünümü'))
         self.show_frame(self.state)
 
     def redraw(self):
@@ -752,22 +794,22 @@ class Window(Deck,QMainWindow):
         self.change('origin',origin,True)
 
     def open_route(self):
-        path,_=QFileDialog.getOpenFileName(self,'Rota aç','','Rotalar (*.gpx *.geojson *.json)')
+        path,_=QFileDialog.getOpenFileName(self,self.t('Rota aç'),'',self.t('Rotalar (*.gpx *.geojson *.json)'))
         if not path:
             return
         try:
             points=load_route(path,self.cfg['origin'])
         except Exception as exc:
-            QMessageBox.warning(self,'Rota yüklenemedi',str(exc))
+            QMessageBox.warning(self,self.t('Rota yüklenemedi'),self.t(str(exc)))
             return
         self.planner.setCurrentIndex(self.planner.findData('astar'))
         self.replace(points)
-        self.guidance.setText(f'{len(points)} hedef yüklendi. Başlatmadan önce haritayı kontrol et.')
+        self.t.caption(self.guidance,'{n} hedef yüklendi. Başlatmadan önce haritayı kontrol et.',n=len(points))
 
     def planning(self,*_):
         self.corner=None
         m=self.planner.currentData()
-        self.guidance.setText({'lawn':'Dikdörtgen alan için karşılıklı iki köşeye tıkla.',
+        self.t.caption(self.guidance,{'lawn':'Dikdörtgen alan için karşılıklı iki köşeye tıkla.',
             'waste':'Robot görünen çöpleri arar ve toplar.','home':'Robot başlangıç noktasına döner.'}.get(m,'Haritaya tıklayarak hedef ekle. Ölçüler metre cinsindedir.'))
         self.replace(self.points)
 
@@ -775,7 +817,7 @@ class Window(Deck,QMainWindow):
         self.points=points
         m=self.planner.currentData()
         self.map.points=points if m in ('waypoint','astar') else []
-        self.route_list.setPlainText(('Alan (m)\n'+str(self.cfg['area'])) if m=='lawn' else
+        self.route_list.setPlainText((self.t('Alan (m)')+'\n'+str(self.cfg['area'])) if m=='lawn' else
             '\n'.join(f'{i:02}   {x:6.1f}   {y:6.1f}' for i,(x,y) in enumerate(self.map.points,1)))
         self.map.update()
 
@@ -786,11 +828,11 @@ class Window(Deck,QMainWindow):
         elif m=='lawn':
             if not self.corner:
                 self.corner=(x,y)
-                self.guidance.setText(f'İlk köşe ({x}, {y}). Karşı köşeyi seç.')
+                self.t.caption(self.guidance,'İlk köşe ({x}, {y}). Karşı köşeyi seç.',x=x,y=y)
             else:
                 a,b=self.corner
                 if abs(a-x)<3 or abs(b-y)<3:
-                    self.guidance.setText('Her kenar en az 3 m olmalı.')
+                    self.t.caption(self.guidance,'Her kenar en az 3 m olmalı.')
                     return
                 self.change('area',[min(a,x),min(b,y),max(a,x),max(b,y)],True)
                 self.planning()
@@ -798,7 +840,7 @@ class Window(Deck,QMainWindow):
     def navigate(self):
         mode=self.planner.currentData()
         if mode in ('waypoint','astar') and not self.points:
-            self.guidance.setText('Önce bir hedef seç.')
+            self.t.caption(self.guidance,'Önce bir hedef seç.')
             return
         self.draft(mode)
         self.switch(0)
@@ -829,7 +871,7 @@ class Window(Deck,QMainWindow):
         if self.activity is not None:
             self.activity.active=on
         self.show_frame(self.state)
-        self.play.setText('Ⅱ  Duraklat' if on else '▶  Başlat')
+        self.t.caption(self.play,'Ⅱ  Duraklat' if on else '▶  Başlat')
         if not self.replay:
             self.worker.send('play',on)
         else:
@@ -854,7 +896,7 @@ class Window(Deck,QMainWindow):
         self.trail.clear()
         self.history.clear()
         self.generation+=1
-        self.reset_button.setText('↺  Sıfırla')
+        self.t.caption(self.reset_button,'↺  Sıfırla')
         self.worker.send('reset',(self.cfg.copy(),self.points,self.generation))
         self.update_cmd()
 
@@ -863,7 +905,7 @@ class Window(Deck,QMainWindow):
             self.db.stop()
         except Exception as exc:
             self.db.error=str(exc)
-        self.record.setText('●  Kaydet')
+        self.t.caption(self.record,'●  Kaydet')
         self.refresh()
 
     def record_toggle(self):
@@ -873,10 +915,10 @@ class Window(Deck,QMainWindow):
             try:
                 self.db.start(self.state['cfg'])
             except Exception as exc:
-                QMessageBox.warning(self,'Kayıt başlatılamadı',str(exc))
+                QMessageBox.warning(self,self.t('Kayıt başlatılamadı'),self.t(str(exc)))
                 return
             self.db.append(self.state)
-            self.record.setText('■  Kaydı bitir')
+            self.t.caption(self.record,'■  Kaydı bitir')
             self.last_record=self.state['t']
 
     def refresh(self):
@@ -885,7 +927,7 @@ class Window(Deck,QMainWindow):
             if item['count'] and item['id']!=self.db.active:
                 self.sessions.addItem(f"#{item['id']}   {item['started'][5:16].replace('T',' ')}    {item['duration']:.1f} s",item)
         if not self.sessions.count():
-            self.sessions.addItem('Tamamlanmış kayıt yok',None)
+            self.sessions.addItem(self.t('Tamamlanmış kayıt yok'),None)
 
     def load_session(self):
         item=self.sessions.currentData()
@@ -923,14 +965,14 @@ class Window(Deck,QMainWindow):
         self.poll()
 
     def save(self,ext,write):
-        path,_=QFileDialog.getSaveFileName(self,'Dışa aktar',str(Path.home()/f'AquaSim-{int(time.time())}.{ext}'),f'{ext.upper()} (*.{ext})')
+        path,_=QFileDialog.getSaveFileName(self,self.t('Dışa aktar'),str(Path.home()/f'AquaSim-{int(time.time())}.{ext}'),f'{ext.upper()} (*.{ext})')
         if not path:
             return
         try:
             write(path)
-            self.log.setText('Kaydedildi  ·  '+path)
+            self.log.setText(self.t('Kaydedildi  ·  ')+path)
         except Exception as e:
-            QMessageBox.warning(self,'Dışa aktarma',str(e))
+            QMessageBox.warning(self,self.t('Dışa aktarma'),self.t(str(e)))
 
     def csv(self):
         item=self.sessions.currentData()
@@ -939,7 +981,7 @@ class Window(Deck,QMainWindow):
 
     def pdf(self):
         s=self.state
-        self.save('pdf',lambda p:write_pdf(s,p))
+        self.save('pdf',lambda p:write_pdf(s,p,self.t.language))
 
     def compare(self):
         self.lab.start(quick=True)
@@ -949,12 +991,12 @@ class Window(Deck,QMainWindow):
             self.record_error=self.db.error
             self.record.setEnabled(False)
             self.stop_record()
-            QMessageBox.warning(self,'Kayıt durduruldu',self.record_error)
+            QMessageBox.warning(self,self.t('Kayıt durduruldu'),self.t(self.record_error))
         if self.worker.error:
             self.timer.stop()
             if self.activity is not None:
                 self.activity.active=False
-            QMessageBox.critical(self,'Simülasyon hatası',self.worker.error)
+            QMessageBox.critical(self,self.t('Simülasyon hatası'),self.t(self.worker.error))
             return
         if self.replay:
             if self.running and time.monotonic()>=self.next_replay:
@@ -1023,7 +1065,7 @@ class Window(Deck,QMainWindow):
         cfg=s['cfg']
         data=s['sensor']
         self.clock.setText(f"{int(s['t']//60):02}:{s['t']%60:04.1f}")
-        self.scene_title.setText(('TEKRAR  ·  ' if self.replay else '')+s['status'])
+        self.scene_title.setText((self.t('TEKRAR  ·  ') if self.replay else '')+self.t(s['status']))
         if self.immersive and periodic:
             # Only the HUD and any visible maps can change in expanded mode.
             # exit_scene() refreshes the dashboard from the latest full report.
@@ -1036,15 +1078,16 @@ class Window(Deck,QMainWindow):
             w.setText(v)
         hint=('2D   ·   Turuncu şişe    /    Pembe kutu    /    Kırmızı hareketli engel' if self.is_map() else
               'Sürükle: döndür   ·   Shift: kaydır   ·   F: takip   ·   B: arkaya bak   ·   Tab: genişlet')
+        hint=self.t(hint)
         if self.web_failed:
-            hint='WebGL kapalı   ·   '+hint
+            hint=self.t('WebGL kapalı   ·   ')+hint
         elif not self.webgl:
-            hint='3D yükleniyor   ·   '+hint
+            hint=self.t('3D yükleniyor   ·   ')+hint
         self.hint.setText(self.hint.fontMetrics().elidedText(hint,Qt.TextElideMode.ElideRight,self.hint.width()))
         self.update_maps(s)
-        self.hint.setToolTip(hint+'\n'+HELP)
-        self.log.setText('  •   '+(s['events'][-1] if s['events'] else 'Sistem hazır   ·   Sanal test ortamı   ·   Deneysel kalibrasyon bekleniyor'))
-        self.log.setToolTip('\n'.join(s['events'][-10:]))
+        self.hint.setToolTip(hint+'\n'+self.t(HELP))
+        self.log.setText('  •   '+(self.t.event(s['events'][-1]) if s['events'] else self.t('Sistem hazır   ·   Sanal test ortamı   ·   Deneysel kalibrasyon bekleniyor')))
+        self.log.setToolTip('\n'.join(map(self.t.event,s['events'][-10:])))
         if not self.immersive:
             self.details(s,cfg,data)
         self.update_hud(s)
@@ -1054,7 +1097,7 @@ class Window(Deck,QMainWindow):
                 (not periodic or not self.running or now-getattr(self,'last_plot',0)>=plot_interval)):
             self.last_plot=now
             a,b,txt=[(1,2,'HIZ   /   HEDEF'),(3,None,'ANLIK GÜÇ'),(4,5,'SOL   /   SAĞ'),(6,None,'DOLULUK'),(7,None,'AÇISAL HIZ')][self.series.currentIndex()]
-            self.legend.setText(txt+'    ·    t (s)')
+            self.legend.setText(self.t(txt)+'    ·    t (s)')
             x=[r[0] for r in self.history]
             for curve,i in zip(self.curves,(a,b)):
                 if i:
@@ -1073,45 +1116,46 @@ class Window(Deck,QMainWindow):
         i=self.page
         if i not in self.values:
             if i==8:
-                text='\n'.join(reversed(s['events']))
+                text='\n'.join(map(self.t.event,reversed(s['events'])))
                 if self.events.toPlainText()!=text:
                     self.events.setPlainText(text)
             return
-        progress=f"Hedef     {s['reached']} / {s['total']}\nTarama    %{s['coverage']:.1f}\nÇarpışma    {s['collisions']}"
-        motors=f"Sol  {s['left']*100:+.0f}%    Sağ  {s['right']*100:+.0f}%"
+        t=self.t
+        progress=f"{t('Hedef')}     {s['reached']} / {s['total']}\n{t('Tarama')}    {t.percent(format(s['coverage'],'.1f'))}\n{t('Çarpışma')}    {s['collisions']}"
+        motors=f"{t('Sol')}  {s['left']*100:+.0f}%    {t('Sağ')}  {s['right']*100:+.0f}%"
         if i==0:
-            txt='Etkin  ·  '+MODES[s['mode']]+'\n'+motors+'\n'+progress
+            txt=t('Etkin  ·  ')+t(MODES[s['mode']])+'\n'+motors+'\n'+progress
         elif i==2:
             txt=progress
         elif i==3:
-            txt=(f"GPS    {d['lat']:.6f}°  {d['lon']:.6f}°\nHata   {d['gps_error']:.2f} m\n"
-                 f"Gerçek    {s['x']:.2f}, {s['y']:.2f} m\nÖlçüm    {d['x']:.2f}, {d['y']:.2f} m\n"
-                 f"IMU    {math.degrees(d['yaw'])%360:.1f}°   {math.degrees(d['omega']):.1f}°/s\nİvme   {d['accel']:.2f} m/s²\n"
-                 f"LiDAR min.    {min(d['ranges']):.2f} m\nKamera   {d['camera_source']}\n"
-                 f"Tespit   {len(d['detections'])}   •   Eşleşme   {d.get('matched_count',0)}/{d.get('visible_count',0)}")
+            txt=(f"GPS    {d['lat']:.6f}°  {d['lon']:.6f}°\n{t('Hata')}   {d['gps_error']:.2f} m\n"
+                 f"{t('Gerçek')}    {s['x']:.2f}, {s['y']:.2f} m\n{t('Ölçüm')}    {d['x']:.2f}, {d['y']:.2f} m\n"
+                 f"IMU    {math.degrees(d['yaw'])%360:.1f}°   {math.degrees(d['omega']):.1f}°/s\n{t('İvme')}   {d['accel']:.2f} m/s²\n"
+                 f"LiDAR min.    {min(d['ranges']):.2f} m\n{t('Kamera')}   {d['camera_source']}\n"
+                 f"{t('Tespit')}   {len(d['detections'])}   •   {t('Eşleşme')}   {d.get('matched_count',0)}/{d.get('visible_count',0)}")
         elif i==4:
-            txt=motors+f"\n{MODES[s['mode']]}\nDönüş    {math.degrees(s['omega']):.1f}°/s\nTahrik   {s['power_parts']['motors']:.1f} W"
+            txt=motors+f"\n{t(MODES[s['mode']])}\n{t('Dönüş')}    {math.degrees(s['omega']):.1f}°/s\n{t('Tahrik')}   {s['power_parts']['motors']:.1f} W"
         elif i==5:
             stats=pid_stats([(r[0],r[1]) for r in self.history],c['target_speed'])
-            txt='\n'.join(k+'   '+('—' if v is None else f'{v:.3f}') for k,v in stats.items())
+            txt='\n'.join(t(k)+'   '+('—' if v is None else f'{v:.3f}') for k,v in stats.items())
         elif i==6:
-            txt=(f"Hazne   {s['kg']:.2f} / {c['capacity']:.1f} kg\nDoluluk   %{100*s['kg']/c['capacity']:.1f}\n"
-                 f"Toplanan    {s['count']}\nBantta    {s['belt_load']}\nKaçırılan    {s['missed']}\n"
-                 f"Verim   %{100*s['count']/max(1,s['count']+s['missed']):.1f}\nBant    {s['wh_parts']['belt']:.3f} Wh")
+            txt=(f"{t('Hazne')}   {s['kg']:.2f} / {c['capacity']:.1f} kg\n{t('Doluluk')}   {t.percent(format(100*s['kg']/c['capacity'],'.1f'))}\n"
+                 f"{t('Toplanan')}    {s['count']}\n{t('Bantta')}    {s['belt_load']}\n{t('Kaçırılan')}    {s['missed']}\n"
+                 f"{t('Verim')}   {t.percent(format(100*s['count']/max(1,s['count']+s['missed']),'.1f'))}\n{t('Bant')}    {s['wh_parts']['belt']:.3f} Wh")
         elif i==7:
             wh=c['voltage']*c['ah']*.8
-            txt='\n'.join(f"{v}    {s['power_parts'][k]:.1f} W  /  {s['wh_parts'][k]:.2f} Wh" for k,v in [('motors','Motor'),('belt','Bant'),('electronics','Elektronik')])
-            txt+=f"\n\nKullanılabilir    {wh:.1f} Wh\nTüketim    {s['wh']:.3f} Wh\nAkım    {s['power']/c['voltage']:.2f} A"
+            txt='\n'.join(f"{t(v)}    {s['power_parts'][k]:.1f} W  /  {s['wh_parts'][k]:.2f} Wh" for k,v in [('motors','Motor'),('belt','Bant'),('electronics','Elektronik')])
+            txt+=f"\n\n{t('Kullanılabilir')}    {wh:.1f} Wh\n{t('Tüketim')}    {s['wh']:.3f} Wh\n{t('Akım')}    {s['power']/c['voltage']:.2f} A"
             if s['power']>0:
-                txt+=f"\nBu yükte kalan    {60*(wh-s['wh'])/s['power']:.1f} dk"
+                txt+=f"\n{t('Bu yükte kalan')}    {60*(wh-s['wh'])/s['power']:.1f} {t('dk')}"
         elif i==9:
-            txt=f'Kayıt #{self.replay}   ·   {self.position.value()+1}/{self.position.maximum()+1}' if self.replay else 'Kaydı bitirdikten sonra listeden bir görev seç.'
+            txt=t('Kayıt')+f' #{self.replay}   ·   {self.position.value()+1}/{self.position.maximum()+1}' if self.replay else t('Kaydı bitirdikten sonra listeden bir görev seç.')
         elif i==10:
-            txt='\n\n'.join(k+'\n'+('Ölçüm yok' if v is None else f"{v:.1f} / {threshold} {unit}    "+('✓' if v>=threshold else '↓')) for k,v,threshold,unit in score(s))
+            txt='\n\n'.join(t(k)+'\n'+(t('Ölçüm yok') if v is None else f"{v:.1f} / {threshold} {t(unit)}    "+('✓' if v>=threshold else '↓')) for k,v,threshold,unit in score(s))
         else:
-            txt='Paket reddedildi' if not s['link_ok'] else ('Sanal bağlantı sağlam' if s['cmd']['loopback'] else 'Yerel SIL')
+            txt=t('Paket reddedildi') if not s['link_ok'] else (t('Sanal bağlantı sağlam') if s['cmd']['loopback'] else t('Yerel SIL'))
         if i==11 and 'runtime' in s:
-            txt+=f"\nKomut gecikmesi   {s['runtime']['command_ms']:.1f} ms\nGeciken döngü   {s['runtime']['overruns']}"
+            txt+=f"\n{t('Komut gecikmesi')}   {s['runtime']['command_ms']:.1f} ms\n{t('Geciken döngü')}   {s['runtime']['overruns']}"
         self.values[i].setText(txt)
 
     def closeEvent(self,event):
@@ -1129,7 +1173,7 @@ class Window(Deck,QMainWindow):
         try:
             self.db.close()
         except Exception as exc:
-            QMessageBox.warning(self,'Kayıt kapatılamadı',str(exc))
+            QMessageBox.warning(self,self.t('Kayıt kapatılamadı'),self.t(str(exc)))
         QApplication.instance().applicationStateChanged.disconnect(self.focus_changed)
         super().closeEvent(event)
 

@@ -15,6 +15,8 @@ class Laboratory(QWidget):
     def __init__(self, window):
         super().__init__()
         self.host = window
+        self.t = window.t
+        self.results = {}
         self.process = QProcess(self)
         self.process.finished.connect(self.finished)
         self.process.readyReadStandardOutput.connect(self.read)
@@ -55,7 +57,7 @@ class Laboratory(QWidget):
         self.stop.hide()
 
     def import_data(self):
-        path, _ = QFileDialog.getOpenFileName(self,'Durgun su ölçümleri','','CSV (*.csv)')
+        path, _ = QFileDialog.getOpenFileName(self,self.t('Durgun su ölçümleri'),'','CSV (*.csv)')
         if path:
             self.launch(['--calibrate',path], 'fit')
 
@@ -78,7 +80,8 @@ class Laboratory(QWidget):
         self.cfg = self.host.state['cfg'].copy()
         self.args = args
         self.label = self.host.comparison if kind=='quick' else self.status
-        self.label.setText('Hesaplanıyor…')
+        self.results.pop(self.label, None)
+        self.t.caption(self.label,'Hesaplanıyor…')
         self.busy(True)
         self.apply.hide()
         self.export.setEnabled(False)
@@ -92,46 +95,57 @@ class Laboratory(QWidget):
             if line.strip():
                 self.rows.append(json.loads(line))
         if self.kind != 'fit':
-            self.label.setText(f'{len(self.rows)} / {self.total} koşu tamamlandı')
+            self.t.caption(self.label,'{n} / {total} koşu tamamlandı', n=len(self.rows), total=self.total)
 
     def error(self, code):
         if code == QProcess.ProcessError.FailedToStart:
             self.busy(False)
-            self.label.setText(self.process.errorString())
+            self.t.caption(self.label,self.process.errorString())
 
     def finished(self, code, status):
         self.read()
         self.busy(False)
         error = bytes(self.process.readAllStandardError()).decode(errors='replace').strip()
         if self.cancelled:
-            self.label.setText('İptal edildi.')
+            self.t.caption(self.label,'İptal edildi.')
             return
         if code or not self.rows:
-            self.label.setText(error.splitlines()[-1] if error else 'Deney tamamlanamadı.')
+            message = error.splitlines()[-1].removeprefix('ValueError: ') if error else 'Deney tamamlanamadı.'
+            self.t.caption(self.label, message)
             return
         if self.kind=='fit':
-            profile = self.rows[0]
-            lines = [f"Doğrulama · {profile['validation']} örnek", 'İvme RMSE · önce → sonra']
-            for axis, e in profile['errors'].items():
-                lines.append(f"{axis}   {e['before']:.3g} → {e['after']:.3g}")
             self.apply.show()
-        else:
-            lines = ['Koşu ortalamaları']
-            for mode, result in summarize(self.rows).items():
-                lines.append(f"{MODES[mode]} · {result['count']['mean']:.1f} nesne\n"
-                    f"{result['distance']['mean']:.1f} m  ·  {result['wh']['mean']:.2f} Wh\n"
-                    f"%{result['Alan tarama']['mean']:.1f} alan  ·  {result['contacts']}/{result['n']} temaslı koşu")
-        self.label.setText('\n\n'.join(lines))
+        self.results[self.label] = (self.kind, self.rows)
+        self.refresh_language()
         self.export.setEnabled(True)
+
+    def refresh_language(self):
+        t = self.t
+        for label, (kind, rows) in self.results.items():
+            if kind=='fit':
+                profile = rows[0]
+                lines = [t('Doğrulama · {n} örnek').format(n=profile['validation']),
+                         t('İvme RMSE · önce → sonra')]
+                for axis, e in profile['errors'].items():
+                    lines.append(f"{axis}   {e['before']:.3g} → {e['after']:.3g}")
+            else:
+                lines = [t('Koşu ortalamaları')]
+                for mode, result in summarize(rows).items():
+                    area = t.percent(f"{result['Alan tarama']['mean']:.1f}")
+                    lines.append(f"{t(MODES[mode])} · {result['count']['mean']:.1f} {t('nesne')}\n"
+                        f"{result['distance']['mean']:.1f} m  ·  {result['wh']['mean']:.2f} Wh\n"
+                        f"{area} {t('alan')}  ·  {result['contacts']}/{result['n']} {t('temaslı koşu')}")
+            label.setText('\n\n'.join(lines))
 
     def apply_profile(self):
         profile = self.rows[0]
         if any(self.host.cfg[k] != profile[k] for k in ('mass','track')):
-            QMessageBox.warning(self,'Kalibrasyon','Kütle veya motor aralığı değişti. Tekrar kalibre edin.')
+            QMessageBox.warning(self,self.t('Kalibrasyon'),self.t('Kütle veya motor aralığı değişti. Tekrar kalibre edin.'))
             return
         self.host.cfg.update(hydro=profile['hydro'])
         self.host.reset()
-        self.status.setText('Profil bu oturumun dinamik modeline uygulandı.')
+        self.results.pop(self.status, None)
+        self.t.caption(self.status,'Profil bu oturumun dinamik modeline uygulandı.')
         self.apply.hide()
 
     def save(self):
@@ -143,7 +157,7 @@ class Laboratory(QWidget):
                 self.host.save('json',lambda path: self.write(path,dict(config=self.cfg,
                                args=self.args,summary=summarize(self.rows))))
         except OSError as exc:
-            QMessageBox.warning(self,'Dışa aktarım',str(exc))
+            QMessageBox.warning(self,self.t('Dışa aktarım'),self.t(str(exc)))
 
     @staticmethod
     def write(path, data):

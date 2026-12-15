@@ -6,9 +6,11 @@ from PySide6.QtCore import QMarginsF, QPointF, QRectF, Qt, QSaveFile, QIODevice
 from PySide6.QtGui import QColor, QFont, QPageSize, QPainter, QPdfWriter, QPen, QPolygonF
 
 from simulation import MODES, score
+from translations import Translator
 
 
-def write_pdf(frame: dict, path: str):
+def write_pdf(frame: dict, path: str, language='tr'):
+    t = Translator(language)
     # Keep the previous report intact if a write fails.
     output = QSaveFile(str(path))
     if not output.open(QIODevice.OpenModeFlag.WriteOnly):
@@ -17,14 +19,14 @@ def write_pdf(frame: dict, path: str):
     doc.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
     doc.setPageMargins(QMarginsF(0, 0, 0, 0))
     doc.setResolution(144)
-    doc.setTitle('AquaSim Studio • Görev performans raporu')
+    doc.setTitle('AquaSim Studio • ' + t('Görev performans raporu'))
     doc.setCreator('AquaSim Studio')
     p = QPainter(doc)
     if not p.isActive():
         raise OSError('PDF oluşturulamadı')
     try:
         p.scale(doc.width() / 1190, doc.height() / 1684)
-        _page(p, frame)
+        _page(p, frame, t)
     finally:
         p.end()
     del doc
@@ -32,7 +34,7 @@ def write_pdf(frame: dict, path: str):
         raise OSError(output.errorString())
 
 
-def _page(p, s):
+def _page(p, s, t):
     c = s['cfg']
     navy, ink, gray = '#09283d', '#14334b', '#496478'
     aqua, teal, amber, pale = '#6df1da', '#047865', '#a7490a', '#edf4f7'
@@ -48,11 +50,12 @@ def _page(p, s):
         p.setFont(font)
         p.setPen(QColor(color))
         flags = Qt.AlignmentFlag.AlignVCenter | (Qt.AlignmentFlag.AlignRight if right else Qt.AlignmentFlag.AlignLeft)
-        value = p.fontMetrics().elidedText(str(value), Qt.TextElideMode.ElideRight, width)
+        value = p.fontMetrics().elidedText(t(str(value)), Qt.TextElideMode.ElideRight, width)
         p.drawText(QRectF(x, y, width, size * 1.48), flags, value)
 
     def num(v, n=1):
-        return f'{v:.{n}f}'.replace('.', ',')
+        value = f'{v:.{n}f}'
+        return value.replace('.', ',') if t.language=='tr' else value
 
     rect(0, 0, 1190, 1684, "#ffffff")
     rect(0, 0, 1190, 238, navy)
@@ -61,10 +64,10 @@ def _page(p, s):
     label(72, 42, datetime.now().strftime('%d.%m.%Y   %H.%M'), 22, '#e2eff5', right=True)
     label(72, 84, 'Görev performans raporu', 49, '#ffffff', True)
     mode = MODES.get(s['mode'], s['mode'])
-    label(72, 171, f"{mode}    /    {s['status']}    /    Tohum {c['seed']}", 24, '#d0e1eb')
+    label(72, 171, f"{t(mode)}    /    {t(s['status'])}    /    {t('Tohum')} {c['seed']}", 24, '#d0e1eb')
 
     items = [('Mesafe', num(s['distance']) + ' m'), ('Enerji', num(s['wh'], 2) + ' Wh'),
-             ('Kalan batarya', '%' + num(s['battery'])), ('Toplanan atık', f"{s['count']} adet")]
+             ('Kalan batarya', t.percent(num(s['battery']))), ('Toplanan atık', f"{s['count']} {t('adet')}")]
     for i, (title, value) in enumerate(items):
         x = 72 + i*265
         rect(x, 278, 250, 114, pale)
@@ -82,13 +85,13 @@ def _page(p, s):
         if i == 0 and s['mode'] in ('lawn', 'waste'):
             name = 'Görev hedefleri'
         label(72, y+5, name, width=346)
-        measure = '—' if value is None else ('%'+num(value) if unit == '%' else num(value)+' dk')
+        measure = '—' if value is None else (t.percent(num(value)) if unit == '%' else num(value)+' '+t('dk'))
         label(428, y+5, measure, 22, ink, True, 192)
-        label(632, y+5, f'%{goal}' if unit == '%' else f'{goal} dk', width=175)
+        label(632, y+5, t.percent(str(goal)) if unit == '%' else str(goal)+' '+t('dk'), width=175)
         label(868, y+5, 'Veri yok' if value is None else 'Sağlandı' if passed else 'Hedefin altında',
               22, color, True, 244)
-    label(72, 868, f"Hazne   {num(s['kg'], 3)} / {num(c['capacity'])} kg       Çarpışma   {s['collisions']}       "
-          f"Anlık güç   {num(s['power'])} W", 22, gray)
+    label(72, 868, f"{t('Hazne')}   {num(s['kg'], 3)} / {num(c['capacity'])} kg       {t('Çarpışma')}   {s['collisions']}       "
+          f"{t('Anlık güç')}   {num(s['power'])} W", 22, gray)
     rect(72, 933, 1045, 2, '#c9dde7')
     label(72, 964, 'Görev alanı', 30, navy, True)
     label(630, 964, 'Deney koşulları', 30, navy, True)
@@ -127,7 +130,7 @@ def _page(p, s):
     source = {'waiting':'Beklemede','geometric':'Geometrik','opencv':'OpenCV'}.get(s['sensor']['camera_source'], '—')
     conditions = [
         ('Model', 'Kinematik' if c['model']=='kinematic' else 'Dinamik'),
-        ('Ortam', f'{env} / {vis}'),
+        ('Ortam', f'{t(env)} / {t(vis)}'),
         ('Dalga', ['Sakin','Orta','Dalgalı'][c['wave']]),
         ('Akıntı', f"{num(c['current'],2)} m/s · {num(c['current_dir'],0)}°"),
         ('Rüzgâr', f"{num(c['wind'])} m/s · {num(c['wind_dir'],0)}°"),

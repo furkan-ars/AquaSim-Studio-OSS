@@ -74,7 +74,8 @@ class MobileWindow(Window):
         self.stack.addWidget(self.surface)
         self.surface.installEventFilter(self.scene_input)
         self.surface.changed.connect(self.camera_changed)
-        self.viewer = QPushButton('Godot aç')
+        self.viewer = QPushButton()
+        self.t.caption(self.viewer,'Godot aç')
         self.viewer.setObjectName('tool')
         self.viewer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.viewer.clicked.connect(self.toggle_viewer)
@@ -93,8 +94,8 @@ class MobileWindow(Window):
         self.reason = ''
         self.frame_samples.clear()
         self.warmup={}
-        self.viewer.setText('Açılıyor…')
-        self.viewer.setToolTip('Godot Mobile başlatılıyor')
+        self.t.caption(self.viewer,'Açılıyor…')
+        self.t.tip(self.viewer,'Godot Mobile başlatılıyor')
         self.context_id = None
         self.drawn = False
         try:
@@ -123,9 +124,10 @@ class MobileWindow(Window):
             self.proc.kill()
             return
         self.connected=True
-        self.camera.insertItem(1,'Konveyör','belt')
-        self.viewer.setText('Three.js')
-        self.viewer.setToolTip('Godot görünümünden Three.js’e dön')
+        self.camera.insertItem(1,self.t('Konveyör'),'belt')
+        self.camera.setItemData(1,'Konveyör',Qt.ItemDataRole.UserRole+1)
+        self.t.caption(self.viewer,'Three.js')
+        self.t.tip(self.viewer,'Godot görünümünden Three.js’e dön')
         self.choose_view()
 
     def camera_changed(self):
@@ -139,7 +141,7 @@ class MobileWindow(Window):
 
     def failed(self, error):
         if error==QProcess.ProcessError.FailedToStart:
-            self.reason = 'Godot açılamadı. ' + self.proc.errorString()
+            self.reason = self.t('Godot açılamadı. ') + self.proc.errorString()
             self.finished()
 
     def finished(self, *_):
@@ -158,8 +160,8 @@ class MobileWindow(Window):
                 self.camera.removeItem(belt)
                 if self.last_camera=='belt':
                     self.last_camera='follow'
-            self.viewer.setText('Godot aç' if not self.reason else 'Godot tekrar dene')
-            self.viewer.setToolTip(self.reason or 'Godot Mobile penceresini aç')
+            self.t.caption(self.viewer,'Godot aç' if not self.reason else 'Godot tekrar dene')
+            self.t.tip(self.viewer,self.reason or 'Godot Mobile penceresini aç')
             self.choose_view()
 
     def read_output(self):
