@@ -12,6 +12,10 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--lab']:
     main(sys.argv[2:])
     sys.exit(0)
 
+if sys.platform == 'win32':
+    from windows_graphics import configure
+    configure()
+
 os.environ['PYQTGRAPH_QT_LIB']='PySide6'
 # Pick the same compositor for Qt Quick and Widgets before WebEngine starts.
 # On the Intel Mac, Metal occasionally blocks the UI for ~1 s at occlusion.
