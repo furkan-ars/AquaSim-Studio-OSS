@@ -12,7 +12,7 @@ Sol menüde **Dil / Language** bölümünden **Türkçe** veya **English** seçi
 
 ## Windows x64 ve 3D görünüm
 
-Başarılı bir [Windows EXE çalışmasından](https://github.com/furkan-ars/AquaSim-Studio-OSS/actions/workflows/windows.yml) **AquaSimStudio-Windows-x64** paketini indirip ZIP dosyasını çıkar. `AquaSimStudio.exe` dosyasını aç. Direct3D 11 donanım desteği saptanamazsa uygulama WARP ile 3D sahneyi işlemcide çizer. Ekran 2D kalırsa PowerShell üzerinden `./AquaSimStudio.exe --warp` komutunu dene. İşlemciyle çizimde kare hızı daha düşük olabilir. **AquaSimStudio-test-results** paketi hareketli 3D sahneden iki kare ve ana pencere görüntüsünü içerir.
+Başarılı bir [Windows EXE çalışmasından](https://github.com/furkan-ars/AquaSim-Studio-OSS/actions/workflows/windows.yml) **AquaSimStudio-Windows-x64** paketini indirip ZIP dosyasını çıkar. `AquaSimStudio.exe` dosyasını aç. Açılıştaki WebGL 2 piksel çizim ve okuma denemesi başarısız olursa uygulama WARP ile 3D sahneyi işlemcide çizer. Ekran 2D kalırsa PowerShell üzerinden `./AquaSimStudio.exe --warp` komutunu dene. İşlemciyle çizimde kare hızı daha düşük olabilir. **AquaSimStudio-test-results** paketi hareketli 3D sahneden iki kare ve ana pencere görüntüsünü içerir.
 
 ## Rota ve enerji
 

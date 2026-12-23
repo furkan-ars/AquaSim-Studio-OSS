@@ -13,7 +13,9 @@ if __name__ == '__main__' and sys.argv[1:2] == ['--lab']:
     sys.exit(0)
 
 if sys.platform == 'win32':
-    from windows_graphics import configure
+    from windows_graphics import configure, probe
+    if sys.argv[1:2] == ['--probe-webgl']:
+        sys.exit(probe())
     configure()
 
 os.environ['PYQTGRAPH_QT_LIB']='PySide6'
