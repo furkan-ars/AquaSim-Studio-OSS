@@ -39,6 +39,10 @@ Seed 6 illustrates a difference in completion. Seed 42 shows a tie at this preci
 
 **Try 20 paired maps.** GPS finished 14 of 20 missions and A* finished 16. Both missed the time limit on four maps. [Reproduce all 40 runs and inspect the failures](docs/route-sweep.md).
 
+## Windows x64
+
+Open a successful [Windows EXE run](https://github.com/furkan-ars/AquaSim-Studio-OSS/actions/workflows/windows.yml) and extract **AquaSimStudio-Windows-x64**. Launch `AquaSimStudio.exe`. The first launch unpacks Qt WebEngine and the C++ controller. This build uses the Qt desktop interface. CI checks the packaged A* simulation and records the WebGL status in **AquaSimStudio-test-results**.
+
 ## Run from source
 
 On Intel macOS, install Python 3.13 and the Xcode Command Line Tools. Use Godot 4.8 in the Applications folder for the embedded 3D view. The command-line comparison needs no Godot process or connected hardware.

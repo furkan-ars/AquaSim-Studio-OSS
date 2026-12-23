@@ -1208,6 +1208,9 @@ if __name__=='__main__':
         if seconds<3:
             sys.exit('Test süresi en az 3 saniye olmalı.')
         sys.exit(run(app,seconds,continuous))
+    if '--windows-test' in sys.argv:
+        from windows_test import run
+        sys.exit(run(app,Window))
     if '--smoke-test' in sys.argv:
         from smoke import run
         sys.exit(run(app))
