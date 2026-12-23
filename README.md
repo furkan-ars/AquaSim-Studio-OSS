@@ -41,7 +41,9 @@ Seed 6 illustrates a difference in completion. Seed 42 shows a tie at this preci
 
 ## Windows x64
 
-Open a successful [Windows EXE run](https://github.com/furkan-ars/AquaSim-Studio-OSS/actions/workflows/windows.yml) and extract **AquaSimStudio-Windows-x64**. Launch `AquaSimStudio.exe`. The first launch unpacks Qt WebEngine and the C++ controller. This build uses the Qt desktop interface. CI checks the packaged A* simulation and records the WebGL status in **AquaSimStudio-test-results**.
+Open a successful [Windows EXE run](https://github.com/furkan-ars/AquaSim-Studio-OSS/actions/workflows/windows.yml) and extract **AquaSimStudio-Windows-x64**. Launch `AquaSimStudio.exe`. The first launch unpacks Qt WebEngine and the C++ controller. This build uses the Qt desktop interface. Windows uses the default graphics adapter when Direct3D 11 hardware is available. If the device query fails, AquaSim selects the Direct3D WARP software renderer. Try `./AquaSimStudio.exe --warp` in PowerShell if the window opens in 2D. Software rendering can be slower. Explicit Chromium graphics settings take priority.
+
+The Windows job requires A* progress and two distinct rendered 3D frames before publishing the EXE. **AquaSimStudio-test-results** contains the captured frames and the mission window.
 
 ## Run from source
 

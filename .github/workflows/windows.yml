@@ -57,7 +57,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Exit code $($p.ExitCode)" }
           $shots = @(Get-ChildItem "$dir/*.png" | Where-Object Length -gt 4096)
           if ($shots.Count -lt 3) { throw 'Missing screenshots' }
-          Select-String -Path "$dir/result.txt" -Pattern "WebGL=True" -Quiet | ForEach-Object { if (!$_) { throw "No WebGL" } }
+          if (!(Select-String -Path "$dir/result.txt" -Pattern "WebGL=True" -Quiet)) { throw "No WebGL" }
           Get-FileHash $exe | Format-List
           Copy-Item $dir.FullName "$env:GITHUB_WORKSPACE/windows-results" -Recurse
       - uses: actions/upload-artifact@v7

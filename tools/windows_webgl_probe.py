@@ -37,11 +37,16 @@ def probe():
 if __name__ == "__main__":
     if "--probe" in sys.argv:
         sys.exit(probe())
-    for backend in ("default", "d3d11-warp", "warp", "d3d11"):
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from windows_graphics import WARP_FLAGS, hardware_available
+
+    print("D3D11 hardware:", hardware_available(), flush=True)
+    for backend, flags in (("default", ""), ("WARP", WARP_FLAGS)):
         env = os.environ.copy()
-        if backend != "default":
-            env["QTWEBENGINE_CHROMIUM_FLAGS"] = (
-                f"--use-gl=angle --use-angle={backend} --enable-webgl --ignore-gpu-blocklist"
-            )
+        if flags:
+            env["QTWEBENGINE_CHROMIUM_FLAGS"] = flags
         result = subprocess.run([sys.executable, __file__, "--probe"], env=env, timeout=30)
         print(backend, "status", result.returncode, flush=True)
+        if backend == "WARP" and result.returncode:
+            sys.exit(result.returncode)
